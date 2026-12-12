@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const read = file => readFileSync(path.join(root, file), 'utf8');
-const SITE = 'https://grammarflowt.vercel.app';
+const SITE = 'https://www.grammarflow.in';
 
 test('the homepage has a title, description, canonical address and share tags that search engines can use', () => {
     const html = read('public/index.html');

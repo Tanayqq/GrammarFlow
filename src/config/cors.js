@@ -1,4 +1,6 @@
 const productionOrigins = [
+    'https://www.grammarflow.in',
+    'https://grammarflow.in',
     'https://grammarflowt.vercel.app',
     'https://grammarflow-brain.onrender.com'
 ];

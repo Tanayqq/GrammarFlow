@@ -25,3 +25,14 @@ test('browser origins are explicit in production and custom domains require conf
         }
     }
 });
+
+test('the custom domain is allowed and lookalikes are not', () => {
+    const previous = process.env.ALLOWED_ORIGINS;
+    delete process.env.ALLOWED_ORIGINS;
+    const allowed = origin => { let result; cors.origin(origin, (e, value) => { result = value; }); return result; };
+    assert.ok(allowed('https://www.grammarflow.in'));
+    assert.ok(allowed('https://grammarflow.in'));
+    assert.ok(!allowed('https://grammarflow.in.evil.example'));
+    assert.ok(!allowed('http://www.grammarflow.in'));
+    if (previous !== undefined) process.env.ALLOWED_ORIGINS = previous;
+});

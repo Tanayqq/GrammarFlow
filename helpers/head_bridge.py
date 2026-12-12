@@ -13,7 +13,7 @@ import asyncio, base64, hashlib, json, struct, sys
 
 UDP_PORT, WS_PORT = 4242, 18765
 # Only these pages may read head motion; add your own origin as an argument.
-ALLOWED_ORIGINS = {"https://grammarflowt.vercel.app", "https://grammarflow-brain.onrender.com",
+ALLOWED_ORIGINS = {"https://www.grammarflow.in", "https://grammarflow.in", "https://grammarflowt.vercel.app", "https://grammarflow-brain.onrender.com",
                    "http://localhost:3000", *sys.argv[1:]}
 clients = set()
 

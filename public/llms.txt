@@ -12,5 +12,5 @@
 - Text you submit is sent to an AI provider for processing.
 
 ## Pages
-- [Writing workspace](https://grammarflowt.vercel.app/)
-- [Dev Editor (beta)](https://grammarflowt.vercel.app/dev-editor/)
+- [Writing workspace](https://www.grammarflow.in/)
+- [Dev Editor (beta)](https://www.grammarflow.in/dev-editor/)

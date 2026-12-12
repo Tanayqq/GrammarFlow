@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 export async function buildApp(app, supplied){
     const origin=new URL(supplied);
     if(origin.protocol!=='https:'||origin.origin!==supplied||
-        ['grammarflowt.vercel.app','grammarflow-brain.onrender.com'].includes(origin.hostname))
+        ['www.grammarflow.in','grammarflow.in','grammarflowt.vercel.app','grammarflow-brain.onrender.com'].includes(origin.hostname))
         throw Error('A separate HTTPS static runtime origin is required.');
     await mkdir(app,{recursive:true});
     for(const name of ['runner.js','runner-frame.html','runner-frame.js','protocol.mjs','worker.mjs','recorder.py','dev-editor.css','dev-editor.mjs'])

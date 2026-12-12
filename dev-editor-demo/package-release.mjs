@@ -8,7 +8,7 @@ const supplied=process.argv[2];
 if(!supplied)throw Error('Supply the separate HTTPS static runtime origin.');
 const origin=new URL(supplied);
 if(origin.protocol!=='https:'||origin.origin!==supplied||
-    origin.hostname==='grammarflowt.vercel.app'||origin.hostname==='grammarflow-brain.onrender.com')
+    ['www.grammarflow.in','grammarflow.in','grammarflowt.vercel.app'].includes(origin.hostname)||origin.hostname==='grammarflow-brain.onrender.com')
     throw Error('Use a separate static HTTPS origin without a path or credentials.');
 const output=new URL('./release/',import.meta.url);
 const app=new URL('app/dev-editor/',output),runtime=new URL('runtime/vendor/',output);
