@@ -807,16 +807,16 @@ const humanizeText = async (req, res, next) => {
             return res.json({ ...data, source: 'turnitout' });
         }
 
-        // --- FAST GROQ PATH (Low reasoning effort, natural restructuring) ---
+        // --- GROQ PATH: the strongest model, because the small one ignores most of the writing rules ---
         const systemPrompt = buildHumanizePrompt(text.trim(), style, parseFloat(intensity), mode);
         const groqResponse = await aiService.callGroqAPI(
             systemPrompt,
             text.trim(),
             Math.min(0.5 + (parseFloat(intensity) / 100) * 0.5, 1.0),
             {
-                model: 'openai/gpt-oss-20b',
-                reasoningEffort: 'low',
-                timeoutMs: 25000
+                model: 'openai/gpt-oss-120b',
+                reasoningEffort: 'medium',
+                timeoutMs: 28000
             }
         );
         const humanizedText = polishWithOptions(groqResponse.text || '', { scrub: Boolean(enable_ai_tell_scrubber), protectedTerms: Array.isArray(protected_terms) ? protected_terms : [] }).trim();

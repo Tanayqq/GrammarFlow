@@ -51,9 +51,9 @@ test('queued grammar fix result is cleaned only when humanize was on', async () 
 
 test('the Humanize AI text tool cleans hidden characters and sends the AI-tell rules to the model', async () => {
     const load = require('./load-module');
-    let sentPrompt;
+    let sentPrompt, sentOptions;
     const module = load('src/controllers/ai.controller.js', {
-        '../services/ai.service': { callGroqAPI: async prompt => { sentPrompt = prompt; return { text: 'He​llo there', source: 'test' }; } },
+        '../services/ai.service': { callGroqAPI: async (prompt, _t, _temp, options) => { sentPrompt = prompt; sentOptions = options; return { text: 'He​llo there', source: 'test' }; } },
         '../queue': {}, '../historyQueue': {}, '../historyWorker': {}, '../db': {}
     });
     let body;
@@ -67,6 +67,7 @@ test('the Humanize AI text tool cleans hidden characters and sends the AI-tell r
         if (saved.key !== undefined) process.env.TURNITOUT_API_KEY = saved.key;
     }
     assert.equal(body.humanized_text, 'Hello there');
+    assert.equal(sentOptions.model, 'openai/gpt-oss-120b');
     assert.match(sentPrompt, /NOT X BUT Y/);
     assert.match(sentPrompt, /ADD NOTHING THAT IS NOT IN THE SOURCE/);
 });
