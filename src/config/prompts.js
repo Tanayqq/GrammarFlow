@@ -96,6 +96,16 @@ OUTPUT LANGUAGE: ${language}.
 };
 
 
+// The strongest tells of AI-sounding prose, adapted from blader/humanizer (MIT).
+const AI_TELLS_RULE = `
+- NO "NOT X BUT Y" STAGING: never write "it's not just X, it's Y" or "not only X but Y" when nobody claimed X. State the point directly.
+- NO ONE-LINE CLOSERS: cut lines like "Let that sink in." or "That's the real win." and any last sentence that only repeats the paragraph.
+- NO DEEP-SOUNDING FILLER: avoid "at its core", "what really matters", "the real question is".
+- NO STAGED RUN-UPS: avoid "Here's the thing.", "Honestly?", "The hard part is...".
+- NO ARGUING WITH NOBODY: avoid "I'm not saying X, but..." when no one said X.
+- Do not force three parallel examples, overuse dashes, add bold labels, or inflate ordinary facts ("pivotal", "game-changing").
+- Keep every fact, name, number, date and quote exactly as in the source.`;
+
 // ─────────────────────────────────────────────
 // NON-CONVERSATIONAL ENFORCEMENT (PRIMARY EDITOR RULE)
 // ─────────────────────────────────────────────
@@ -312,7 +322,7 @@ const getRewritePrompt = (style, tone, language = "English", humanize = false, i
 - SOUND REAL, NOT PERFECT: Write like an educated person writing naturally. Don't over-polish.
 - NO CORPORATE BUZZWORDS: Avoid "leverage", "utilize", "significant transformation". Use simple, precise words ("using", "changed a lot").
 - NO ROBOTIC TRANSITIONS: Do not start ideas with "However", "Also", "Moreover". Just move to the next idea.
-- RHYTHM: Use uneven sentence lengths, natural contractions, and concrete phrasing. Avoid semicolons.` : "";
+- RHYTHM: Use uneven sentence lengths, natural contractions, and concrete phrasing. Avoid semicolons.${AI_TELLS_RULE}` : "";
 
     let taskDetails = "";
     if (isLongText) {
@@ -844,7 +854,7 @@ You MUST format the response EXACTLY like this:
 
   let humanizeRules = "";
   if (humanize) {
-      humanizeRules = `\n- HUMANIZE MODE [ON]: Rewrite the output as if a knowledgeable friend is explaining the concept to you over coffee. It MUST feel completely natural, empathetic, and human. Avoid robotic, overly academic, or "AI-sounding" phrasing entirely.`;
+      humanizeRules = `\n- HUMANIZE MODE [ON]: Rewrite the output as if a knowledgeable friend is explaining the concept to you over coffee. It MUST feel completely natural, empathetic, and human. Avoid robotic, overly academic, or "AI-sounding" phrasing entirely.${AI_TELLS_RULE}`;
   }
 
   return `You are GrammarFlow's advanced Document AI Assistant.

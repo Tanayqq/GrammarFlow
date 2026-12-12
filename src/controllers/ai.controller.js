@@ -11,6 +11,7 @@ const prisma = require('../db');
 const { detectLanguage, draftLanguage, stripStrayScripts, casualize, fixNames, fixHindiGender } = require('../utils/language');
 const { sendAIError } = require('../utils/publicError');
 const { isRomanHinglish } = require('../utils/documentLanguage');
+const { stripHiddenChars } = require('../utils/hiddenChars');
 
 let isRedisQueueDisabled = false;
 
@@ -95,6 +96,7 @@ const rewrite = async (req, res, next) => {
 
         // The model sometimes drops a stray Greek/Cyrillic word into Indian-language output; remove it per rewrite.
         rewrites = rewrites.map(r => fixHindiGender(fixNames(casualize(stripStrayScripts(r, text, language), req.body.voiceSample, language), text, language), language));
+        if (humanize) rewrites = rewrites.map(stripHiddenChars);
 
         const processingTime = Date.now() - startTime;
         sendResponse(res, true, rewrites.slice(0, 3), null, { language, humanize, source });
@@ -188,6 +190,8 @@ const grammarFix = async (req, res, next) => {
         } catch (e) {
             console.error('[API v1] Failed to parse JSON in direct grammarFix:', e.message);
         }
+
+        if (humanize) finalOutputText = stripHiddenChars(finalOutputText);
 
         const processingTime = Date.now() - startTime;
 
@@ -388,6 +392,7 @@ const processDocument = async (req, res, next) => {
                 error: { code: 'DOCUMENT_LANGUAGE_MISMATCH', message: 'The explanation did not match Hinglish. This part was not accepted. Please retry this document to continue.' } });
         }
         // The result is just raw markdown text, we wrap it in an array to match the frontend expectations
+        if (humanize) resultText = stripHiddenChars(resultText);
         sendResponse(res, true, [resultText.trim()], null, { mode, language, humanize, source });
     } catch (error) {
         console.error("[\x1b[31mDOC ERROR\x1b[0m]", error.message);
