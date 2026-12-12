@@ -87,3 +87,22 @@ test('the stock-phrase pass respects the off switch and overlapping protected te
     assert.equal(polishWithOptions('Trust matters. Read that again.', { protectedTerms: ['Read that'] }), 'Trust matters. Read that again.');
     assert.equal(polishWithOptions(t, { protectedTerms: ['Trust'] }), 'Trust matters.');
 });
+
+test('cuts stock lead-ins and capitalises what follows, only at sentence start', () => {
+    assert.equal(scrubAiTells('Trust matters. Here\u2019s the thing: some say it works.'), 'Trust matters. Some say it works.');
+    assert.equal(scrubAiTells("Here's the thing, we shipped."), 'We shipped.');
+    assert.equal(scrubAiTells('He said here\'s the thing: nothing.'), 'He said here\'s the thing: nothing.');
+});
+
+test('the Humanize prompt keeps point order and number style', () => {
+    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'controllers', 'ai.controller.js'), 'utf8');
+    assert.match(src, /KEEP THE ORDER OF THE POINTS/);
+    assert.match(src, /if it says 12, write 12/);
+    assert.doesNotMatch(src, /REORDER POINTS/);
+});
+
+test('protected lead-ins and protected words after a lead-in are left as written', () => {
+    assert.equal(polishWithOptions("Here's the thing, we shipped.", { protectedTerms: ["Here's the thing"] }), "Here's the thing, we shipped.");
+    assert.equal(polishWithOptions('Here\u2019s the thing: npm works.', { protectedTerms: ['npm'] }), 'npm works.');
+    assert.equal(polishWithOptions("Here's the thing: it works.", { protectedTerms: ['npm'] }), 'It works.');
+});

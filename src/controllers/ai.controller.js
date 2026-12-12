@@ -702,9 +702,9 @@ function buildHumanizePrompt(text, style, intensity, mode = 'Humanize') {
 ${registerInstruction}
 
 MANDATORY RULES:
-1. REORDER POINTS & RESTRUCTURE COMPLETELY (DO NOT FOLLOW ORIGINAL OUTLINE):
-   - Do NOT follow the source text sentence-by-sentence. Invert and reorder supporting points.
-   - Recast any near-copied sentences completely from scratch with different sentence openings and varied grammatical structures.
+1. REWRITE THE SENTENCES, KEEP THE ORDER OF THE POINTS:
+   - Keep the points in the same order as the source. Do not move, merge or drop points.
+   - Recast near-copied sentences with different openings and sentence shapes, so it does not read as a word-swap.
 2. ADD NOTHING THAT IS NOT IN THE SOURCE:
    - Do not add observations, examples, anecdotes, opinions, context, numbers or any other detail the author did not write.
    - If the draft is thin, keep it thin. It is published as the author's own words.
@@ -718,6 +718,7 @@ MANDATORY RULES:
    - Do NOT scatter em-dashes (—) across the paragraphs.
 5. PRESERVE FACTUAL INTEGRITY:
    - Keep all core facts, numbers, dates, locations, and essential technical terms intact while changing only the wording.
+   - Write numbers the way the source does: if it says 12, write 12, not twelve.
 6. AI-WRITING HABITS TO AVOID:${prompts.AI_TELLS_RULE}
 7. Output ONLY the final rewritten text without intros, preambles, or meta-comments.
 

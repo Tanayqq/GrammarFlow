@@ -11,10 +11,18 @@ const STOCK_CLOSERS = /(?<=^|\n|[.!?]["')\]]?[ \t]+)(?:let that sink in|read tha
 // Em dash (and a spaced en dash) used as punctuation, not inside a number range such as 2020-2024.
 const DASH = /[ \t]*(?:—|[ \t]–)[ \t]*/g;
 
-const scrubAiTells = (text) => {
+// Stock lead-ins at the start of a sentence are cut and the next word is capitalised.
+const LEAD_INS = /(?<=^|\n|[.!?]["')\]]?[ \t]+)(?:here(?:'|\u2019)s the thing|here(?:'|\u2019)s the kicker|let(?:'|\u2019)s be honest|the truth is)[:,][ \t]+(\p{L})/giu;
+
+const scrubAiTells = (text, protectedTerms = []) => {
     if (typeof text !== 'string') return text;
     const cleaned = text
         .replace(STOCK_CLOSERS, '')
+        .replace(LEAD_INS, (m, c, offset, whole) => {
+            // Keep the case of a protected word that follows the lead-in (for example "npm").
+            const word = (whole.slice(offset + m.length - c.length).match(/^[\p{L}\p{N}'\u2019-]+/u) || [''])[0];
+            return protectedTerms.some(t => String(t).trim().startsWith(word)) ? c : c.toUpperCase();
+        })
         .replace(/[ \t]+$/gm, '')
         .replace(DASH, (m, offset, whole) => {
             const before = whole[offset - 1];
@@ -28,16 +36,16 @@ const scrubAiTells = (text) => {
 };
 
 // Hidden-character clean-up plus the stock-phrase pass; used for every Humanize result.
-const polishHumanized = (text) => scrubAiTells(stripHiddenChars(text));
+const polishHumanized = (text, protectedTerms = []) => scrubAiTells(stripHiddenChars(text), protectedTerms);
 
 // Stock-phrase pass is skipped when the caller turned it off, or protected a term that overlaps a stock phrase or dash.
-const STOCK_WORDS = ['let that sink in', 'read that again', 'think about that', 'real win'];
+const STOCK_WORDS = ['let that sink in', 'read that again', 'think about that', 'real win', "here's the thing", "here's the kicker", "let's be honest", 'the truth is'];
 const polishWithOptions = (text, { scrub = true, protectedTerms = [] } = {}) => {
     const overlaps = protectedTerms.some(t => {
-        const term = String(t).toLowerCase().trim();
+        const term = String(t).toLowerCase().replace(/\u2019/g, "'").trim();
         return term && (/[\u2013\u2014]/.test(term) || STOCK_WORDS.some(w => w.includes(term) || term.includes(w)));
     });
-    return scrub && !overlaps ? polishHumanized(text) : stripHiddenChars(text);
+    return scrub && !overlaps ? polishHumanized(text, protectedTerms) : stripHiddenChars(text);
 };
 
 module.exports = { scrubAiTells, polishHumanized, polishWithOptions };
