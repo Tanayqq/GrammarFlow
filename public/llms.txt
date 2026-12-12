@@ -14,3 +14,7 @@
 ## Pages
 - [Writing workspace](https://www.grammarflow.in/)
 - [Dev Editor (beta)](https://www.grammarflow.in/dev-editor/)
+- [Hinglish grammar checker](https://www.grammarflow.in/hinglish-grammar-checker/)
+- [Telugu grammar checker](https://www.grammarflow.in/telugu-grammar-checker/)
+- [AI humanizer: make stiff text read naturally](https://www.grammarflow.in/ai-humanizer/)
+- [Explain a PDF in simple words](https://www.grammarflow.in/explain-pdf-in-simple-words/)

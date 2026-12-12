@@ -68,3 +68,21 @@ test('Vercel does not see package.json, so unknown addresses get the 404 page, a
     const build = read('dev-editor-demo/build-public.mjs');
     for (const [, from] of build.matchAll(/from\s+'([^']+)'/g)) assert.match(from, /^(node:|\.)/, `the build imports the package ${from}`);
 });
+
+test('each landing page has its own title, description and canonical address, is in the sitemap and linked from home', () => {
+    const slugs = ['hinglish-grammar-checker', 'telugu-grammar-checker', 'ai-humanizer', 'explain-pdf-in-simple-words'];
+    const seen = new Set();
+    for (const slug of slugs) {
+        const html = read(`public/${slug}/index.html`);
+        const title = html.match(/<title>([^<]+)<\/title>/)[1];
+        const description = html.match(/<meta name="description" content="([^"]+)"/)[1];
+        assert.ok(title.length >= 20 && title.length <= 62, title);
+        assert.ok(description.length >= 70 && description.length <= 160, slug + ' ' + description.length);
+        assert.ok(!seen.has(title) && !seen.has(description));
+        seen.add(title); seen.add(description);
+        assert.ok(html.includes(`<link rel="canonical" href="${SITE}/${slug}/">`));
+        assert.ok(read('public/sitemap.xml').includes(`<loc>${SITE}/${slug}/</loc>`));
+        assert.ok(read('public/index.html').includes(`href="/${slug}/"`));
+        assert.doesNotMatch(html, /undetectable|bypass/i);
+    }
+});
