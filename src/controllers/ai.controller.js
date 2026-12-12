@@ -718,7 +718,8 @@ MANDATORY RULES:
    - Do NOT scatter em-dashes (—) across the paragraphs.
 5. PRESERVE FACTUAL INTEGRITY:
    - Keep all core facts, numbers, dates, locations, and essential technical terms intact while changing only the wording.
-6. Output ONLY the final rewritten text without intros, preambles, or meta-comments.
+6. AI-WRITING HABITS TO AVOID:${prompts.AI_TELLS_RULE}
+7. Output ONLY the final rewritten text without intros, preambles, or meta-comments.
 
 INPUT TEXT:
 ${text}`;
@@ -800,6 +801,7 @@ const humanizeText = async (req, res, next) => {
                 return res.status(502).json({ success: false, error: { message: `Turnitout API error: ${tRes.status}` } });
             }
             const data = await tRes.json();
+            if (typeof data?.humanized_text === 'string') data.humanized_text = stripHiddenChars(data.humanized_text);
             return res.json({ ...data, source: 'turnitout' });
         }
 
@@ -815,7 +817,7 @@ const humanizeText = async (req, res, next) => {
                 timeoutMs: 25000
             }
         );
-        const humanizedText = (groqResponse.text || '').trim();
+        const humanizedText = stripHiddenChars(groqResponse.text || '').trim();
         const latencyMs = Date.now() - startTime;
 
         const originalWords = text.trim().split(/\s+/);

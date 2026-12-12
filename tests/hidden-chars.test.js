@@ -49,6 +49,28 @@ test('queued grammar fix result is cleaned only when humanize was on', async () 
     assert.equal((await check(false)).data.result, 'He​llo');
 });
 
+test('the Humanize AI text tool cleans hidden characters and sends the AI-tell rules to the model', async () => {
+    const load = require('./load-module');
+    let sentPrompt;
+    const module = load('src/controllers/ai.controller.js', {
+        '../services/ai.service': { callGroqAPI: async prompt => { sentPrompt = prompt; return { text: 'He​llo there', source: 'test' }; } },
+        '../queue': {}, '../historyQueue': {}, '../historyWorker': {}, '../db': {}
+    });
+    let body;
+    const saved = { url: process.env.TURNITOUT_API_URL, key: process.env.TURNITOUT_API_KEY };
+    delete process.env.TURNITOUT_API_URL; delete process.env.TURNITOUT_API_KEY; // force the model path
+    try {
+        await module.humanizeText({ body: { text: 'Hello there, this is a draft.' }, headers: {} },
+            { status() { return this; }, json(b) { body = b; return this; } });
+    } finally {
+        if (saved.url !== undefined) process.env.TURNITOUT_API_URL = saved.url;
+        if (saved.key !== undefined) process.env.TURNITOUT_API_KEY = saved.key;
+    }
+    assert.equal(body.humanized_text, 'Hello there');
+    assert.match(sentPrompt, /NOT X BUT Y/);
+    assert.match(sentPrompt, /ADD NOTHING THAT IS NOT IN THE SOURCE/);
+});
+
 test('passes non-strings through', () => {
     assert.equal(stripHiddenChars(undefined), undefined);
     assert.equal(stripHiddenChars(''), '');

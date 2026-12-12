@@ -923,6 +923,7 @@ const getGrammarFixRoutePrompt = (body = {}) => {
 };
 
 module.exports = {
+  AI_TELLS_RULE,
   EXTENSION_ACTIONS,
   getGrammarFixRoutePrompt,
   getRewritePrompt,
