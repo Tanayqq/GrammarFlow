@@ -36,8 +36,9 @@ test('the Google Search Console ownership tag stays on the homepage', () => {
     // parsed, so a commented-out tag does not count; the token is the one Google issued for this property
     const { JSDOM } = require('jsdom');
     const tags = new JSDOM(read('public/index.html').replace(/^[^<]+/, '')).window.document.head.querySelectorAll('meta[name="google-site-verification"]');
-    assert.equal(tags.length, 1);
-    assert.equal(tags[0].content, 'NT46P7ComlYZiG-m7PrHxYTPOxhhiFACfUmhnF2Ll5A');
+    // one token per property: the old vercel.app address and www.grammarflow.in
+    assert.deepEqual([...tags].map(tag => tag.content), [
+        'NT46P7ComlYZiG-m7PrHxYTPOxhhiFACfUmhnF2Ll5A', 's3JbTD9mGsys0U0Y-Z6vDEwkXCtr7jGq4-3J_-Nmnhk']);
 });
 
 test('the homepage explains its features in visible text, and makes no detector promise', () => {
