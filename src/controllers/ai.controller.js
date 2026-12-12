@@ -156,9 +156,10 @@ const grammarFix = async (req, res, next) => {
                     operation_type: 'grammar_fix',
                     language,
                     style,
-                    tone
+                    tone,
+                    humanize
                 });
-                
+
                 console.log(`[API v1] grammarFix job queued. Job ID: ${job.id}`);
                 return sendResponse(res, true, { status: "queued", jobId: job.id }, null, { language, humanize });
             } catch (queueError) {
@@ -432,7 +433,8 @@ const checkJobStatus = async (req, res, next) => {
 
         if (state === 'completed') {
             const result = job.returnvalue;
-            const resultText = result ? (result.text || "") : "";
+            let resultText = result ? (result.text || "") : "";
+            if (job.data?.humanize) resultText = stripHiddenChars(resultText);
             const source = result ? (result.source || "groq") : "groq";
             return sendResponse(res, true, { status: "completed", result: resultText }, null, { source });
         }

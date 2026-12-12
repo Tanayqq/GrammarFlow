@@ -104,7 +104,12 @@ const AI_TELLS_RULE = `
 - NO STAGED RUN-UPS: avoid "Here's the thing.", "Honestly?", "The hard part is...".
 - NO ARGUING WITH NOBODY: avoid "I'm not saying X, but..." when no one said X.
 - Do not force three parallel examples, overuse dashes, add bold labels, or inflate ordinary facts ("pivotal", "game-changing").
-- Keep every fact, name, number, date and quote exactly as in the source.`;
+- DON'T SPELL OUT THE LESSON: do not add a sentence stating the moral or takeaway the reader can infer. Trust the reader.
+- NAME FEELINGS PLAINLY: write "she was afraid", not stacked body or sensory images (tight chest, cold sweat, dimming light), unless the source already has them.
+- BE SPECIFIC: keep and prefer the exact names, places, brands and numbers in the source. Never swap them for vague allusions ("some experts", "a famous author").
+- DON'T TIDY EVERYTHING: do not force neat cause-and-effect, a resolved ending or perfectly balanced paragraphs. Keep uncertainty and mixed feelings as in the source; uneven sentence and paragraph lengths are fine.
+- Keep the source's own asides and direct address ("you") where they exist.
+- Any fact, name, number, date or quote you keep must match the source exactly (a summary may leave details out, but must never change them). Never add new facts.`;
 
 // ─────────────────────────────────────────────
 // NON-CONVERSATIONAL ENFORCEMENT (PRIMARY EDITOR RULE)

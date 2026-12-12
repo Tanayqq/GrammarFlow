@@ -17,6 +17,38 @@ test('keeps joiners, emoji selectors and Indic text intact', () => {
     assert.equal(stripHiddenChars(keep), keep);
 });
 
+test('keeps Mongolian variation selectors and the England and Scotland flags', () => {
+    const mongolian = 'ᠭ᠋ᠠᠯ';
+    const england = '\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}';
+    const scotland = '\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}';
+    assert.equal(stripHiddenChars(mongolian), mongolian);
+    assert.equal(stripHiddenChars(england), england);
+    assert.equal(stripHiddenChars(scotland), scotland);
+    assert.notEqual(stripHiddenChars(england), stripHiddenChars(scotland));
+    assert.equal(stripHiddenChars('a\u{E0041}b' + england), 'ab' + england);
+});
+
+test('queued grammar fix result is cleaned only when humanize was on', async () => {
+    const load = require('./load-module');
+    const job = humanize => ({
+        data: { guest_session_id: 'guest-test-id-0001', humanize },
+        getState: async () => 'completed',
+        returnvalue: { text: 'He​llo', source: 'test' }
+    });
+    const check = async humanize => {
+        const module = load('src/controllers/ai.controller.js', {
+            '../services/ai.service': {}, '../historyQueue': {}, '../historyWorker': {}, '../db': {},
+            '../queue': { aiQueue: { getJob: async () => job(humanize) }, redisConnection: {} }
+        });
+        let body;
+        await module.checkJobStatus({ params: { jobId: '1' }, headers: { 'x-guest-session-id': 'guest-test-id-0001' } },
+            { status() { return this; }, json(b) { body = b; return this; } });
+        return body;
+    };
+    assert.equal((await check(true)).data.result, 'Hello');
+    assert.equal((await check(false)).data.result, 'He​llo');
+});
+
 test('passes non-strings through', () => {
     assert.equal(stripHiddenChars(undefined), undefined);
     assert.equal(stripHiddenChars(''), '');
@@ -28,6 +60,10 @@ test('humanize prompts carry the AI-tell rules and plain mode does not', () => {
     for (const p of [doc, rw]) {
         assert.match(p, /NOT X BUT Y/);
         assert.match(p, /ONE-LINE CLOSERS/);
+        assert.match(p, /DON'T SPELL OUT THE LESSON/);
+        assert.match(p, /NAME FEELINGS PLAINLY/);
+        assert.match(p, /BE SPECIFIC/);
+        assert.match(p, /Never add new facts/);
     }
     assert.doesNotMatch(prompts.getDocumentProcessingPrompt('Summarize', 'English', 'Casual', 'Friendly', false), /NOT X BUT Y/);
 });
