@@ -11,7 +11,7 @@ const prisma = require('../db');
 const { detectLanguage, draftLanguage, stripStrayScripts, casualize, fixNames, fixHindiGender } = require('../utils/language');
 const { sendAIError } = require('../utils/publicError');
 const { isRomanHinglish } = require('../utils/documentLanguage');
-const { stripHiddenChars } = require('../utils/hiddenChars');
+const { polishHumanized, polishWithOptions } = require('../utils/aiTells');
 
 let isRedisQueueDisabled = false;
 
@@ -96,7 +96,7 @@ const rewrite = async (req, res, next) => {
 
         // The model sometimes drops a stray Greek/Cyrillic word into Indian-language output; remove it per rewrite.
         rewrites = rewrites.map(r => fixHindiGender(fixNames(casualize(stripStrayScripts(r, text, language), req.body.voiceSample, language), text, language), language));
-        if (humanize) rewrites = rewrites.map(stripHiddenChars);
+        if (humanize) rewrites = rewrites.map(polishHumanized);
 
         const processingTime = Date.now() - startTime;
         sendResponse(res, true, rewrites.slice(0, 3), null, { language, humanize, source });
@@ -192,7 +192,7 @@ const grammarFix = async (req, res, next) => {
             console.error('[API v1] Failed to parse JSON in direct grammarFix:', e.message);
         }
 
-        if (humanize) finalOutputText = stripHiddenChars(finalOutputText);
+        if (humanize) finalOutputText = polishHumanized(finalOutputText);
 
         const processingTime = Date.now() - startTime;
 
@@ -393,7 +393,7 @@ const processDocument = async (req, res, next) => {
                 error: { code: 'DOCUMENT_LANGUAGE_MISMATCH', message: 'The explanation did not match Hinglish. This part was not accepted. Please retry this document to continue.' } });
         }
         // The result is just raw markdown text, we wrap it in an array to match the frontend expectations
-        if (humanize) resultText = stripHiddenChars(resultText);
+        if (humanize) resultText = polishHumanized(resultText);
         sendResponse(res, true, [resultText.trim()], null, { mode, language, humanize, source });
     } catch (error) {
         console.error("[\x1b[31mDOC ERROR\x1b[0m]", error.message);
@@ -434,7 +434,7 @@ const checkJobStatus = async (req, res, next) => {
         if (state === 'completed') {
             const result = job.returnvalue;
             let resultText = result ? (result.text || "") : "";
-            if (job.data?.humanize) resultText = stripHiddenChars(resultText);
+            if (job.data?.humanize) resultText = polishHumanized(resultText);
             const source = result ? (result.source || "groq") : "groq";
             return sendResponse(res, true, { status: "completed", result: resultText }, null, { source });
         }
@@ -801,7 +801,9 @@ const humanizeText = async (req, res, next) => {
                 return res.status(502).json({ success: false, error: { message: `Turnitout API error: ${tRes.status}` } });
             }
             const data = await tRes.json();
-            if (typeof data?.humanized_text === 'string') data.humanized_text = stripHiddenChars(data.humanized_text);
+            if (typeof data?.humanized_text === 'string') {
+                data.humanized_text = polishWithOptions(data.humanized_text, { scrub: payload.enable_ai_tell_scrubber, protectedTerms: payload.protected_terms });
+            }
             return res.json({ ...data, source: 'turnitout' });
         }
 
@@ -817,7 +819,7 @@ const humanizeText = async (req, res, next) => {
                 timeoutMs: 25000
             }
         );
-        const humanizedText = stripHiddenChars(groqResponse.text || '').trim();
+        const humanizedText = polishWithOptions(groqResponse.text || '', { scrub: Boolean(enable_ai_tell_scrubber), protectedTerms: Array.isArray(protected_terms) ? protected_terms : [] }).trim();
         const latencyMs = Date.now() - startTime;
 
         const originalWords = text.trim().split(/\s+/);
