@@ -616,7 +616,9 @@ Paste an email, an essay or a paragraph here." aria-label="Your draft"></textare
             <div class="workspace-help"><label for="ocrLanguageSelect">Scan language (images and scanned PDF pages)</label>
                 <select id="ocrLanguageSelect" class="rounded-lg border p-2 ml-2" style="color:var(--ink);background:var(--paper)">
                     <option value="eng">English / Roman Hinglish</option><option value="eng+hin">Hindi + English</option><option value="eng+kan">Kannada + English</option><option value="eng+tel">Telugu + English</option>
-                </select><p>Printed text works best. Up to 30 pages per PDF. Check the extracted text: scans and handwriting can contain recognition errors.</p>
+                </select>
+                <label class="block mt-3"><input type="checkbox" id="oxrToggle" autocomplete="off"> High-accuracy scan (beta, English only, PDFs up to 20 pages): may read tables and layouts better</label>
+                <p>If ticked, your PDF, PNG or JPG is sent through our server to SoMark, an outside service, to be read. Do not use it for private documents. <a href="https://github.com/SoMarkAI/OXR" target="_blank" rel="noopener noreferrer">Powered by SoMark OXR</a></p><p>Printed text works best. Up to 30 pages per PDF. Check the extracted text: scans and handwriting can contain recognition errors.</p>
             </div>
             <!-- DOCUMENT AI LOADING INDICATOR & OUTPUT CONTAINER -->
             <div id="docLoadingIndicator" class="hidden mt-6 flex flex-col items-center justify-center p-8 gap-4 bg-purple-950/20 border border-purple-500/10 rounded-2xl" role="status">
@@ -863,7 +865,7 @@ Paste an email, an essay or a paragraph here." aria-label="Your draft"></textare
 <script src="vendor/purify.min.js"></script>
 <script src="dictation.js"></script>
 <script src="teleprompter.js?v=1"></script>
-    <script src="app-v16.js?v=28"></script>
+    <script src="app-v16.js?v=29"></script>
 <script src="feedback.js?v=1"></script>
 <script src="head-pointer.js?v=17"></script>
 <script src="analytics.js?v=1" defer></script>

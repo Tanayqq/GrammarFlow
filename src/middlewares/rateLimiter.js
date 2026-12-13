@@ -191,6 +191,16 @@ const aiLimiter = rateLimit({
 });
 
 // 2. Doc Limiter: 5 req/min
+const scanLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 10, // one request per file, up to 5 files per run
+    standardHeaders: true,
+    legacyHeaders: false,
+    store: new SlidingWindowStore(60 * 1000),
+    keyGenerator: (req) => getRateLimitKey(req, 'scan'),
+    handler: limitReachedHandler
+});
+
 const docLimiter = rateLimit({
     windowMs: 60 * 1000,
     limit: 5,
@@ -261,7 +271,7 @@ module.exports = {
         store: new SlidingWindowStore(60 * 1000), keyGenerator: req => getRateLimitKey(req, 'dictation'), handler: limitReachedHandler
     }),
     aiLimiter,
-    docLimiter,
+    docLimiter, scanLimiter,
     readLimiter,
     globalSafetyLimiter
 };

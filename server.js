@@ -28,6 +28,8 @@ app.use((req, res, next) => {
 app.use('/api/v1/dev-editor/assist', express.json({limit:'512kb'}));
 app.use('/api/v1/dev-editor/execute', express.json({limit:'512kb'}));
 app.use('/api/v1/transcribe', require('./src/middlewares/transcribeGate'), express.raw({ type: 'audio/*', limit: '5mb' }));
+app.use('/api/v1/scan', require('./src/middlewares/transcribeGate').create('The scanner is busy. Please try again in a few seconds.'),
+    express.raw({ type: ['application/pdf', 'image/png', 'image/jpeg'], limit: '10mb' }));
 app.use(express.json());
 
 // 2. Custom Lightweight Logger (Enhanced)

@@ -52,7 +52,7 @@ test('execution HTTP route validates before provider calls and uses its own limi
     const router=load('src/routes/ai.routes.js',{
         '../controllers/ai.controller':new Proxy({},{get:()=>pass}),
         '../controllers/feedback.controller':{submitFeedback:pass},
-        '../middlewares/rateLimiter':{feedbackLimiter:pass,aiLimiter:pass,docLimiter:pass,readLimiter:pass,dictationLimiter:pass,executionLimiter:(req,res,next)=>{limits++;next();}},
+        '../middlewares/rateLimiter':{feedbackLimiter:pass,aiLimiter:pass,docLimiter:pass,scanLimiter:pass,readLimiter:pass,dictationLimiter:pass,executionLimiter:(req,res,next)=>{limits++;next();}},
         '../middlewares/auth':{passiveAuth:pass},'./auth.routes':express.Router(),'../middlewares/validateAIInput':pass,
         '../services/execution.service':service
     },{AbortController});

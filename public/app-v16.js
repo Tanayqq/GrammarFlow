@@ -423,7 +423,7 @@ document.addEventListener("DOMContentLoaded", () => {
         UI.fixGrammarBtn.disabled = busy;
         UI.processDocumentBtn.disabled = busy || !window.documentProcessor?.files.length;
         [UI.tabText, UI.tabDocument, UI.documentModeSelect, UI.fileInput, UI.languageSelect, UI.styleSelect, UI.toneSelect, UI.humanizeToggle,
-            document.getElementById('ocrLanguageSelect'), document.getElementById('voiceSample'), document.getElementById('voiceClear')].forEach(control => { if (control) control.disabled = busy; });
+            document.getElementById('ocrLanguageSelect'), document.getElementById('oxrToggle'), document.getElementById('voiceSample'), document.getElementById('voiceClear')].forEach(control => { if (control) control.disabled = busy; });
         
         const tab = (window.documentProcessor && window.documentProcessor.currentTab) || 'text';
         const loadingIndicator = tab === 'text' ? document.getElementById("loadingIndicator") : document.getElementById("docLoadingIndicator");
@@ -1218,11 +1218,53 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
+        // Optional outside OCR (off unless the box is ticked). Any failure falls back to the built-in reader.
+        async scanWithOxr(file) {
+            if (file.type === 'application/pdf') {
+                const data = await file.arrayBuffer();
+                this.checkExtractionCanceled();
+                const task = pdfjsLib.getDocument({ data, isEvalSupported: false });
+                this.pdfTask = task; // so Stop can cancel it
+                let pages;
+                try { pages = (await task.promise).numPages; } finally { this.pdfTask = null; await task.destroy(); }
+                // The free OXR service takes at most 20 pages; longer PDFs go to the built-in reader.
+                if (pages > 20) throw new Error('Too long for the high-accuracy scan.');
+            }
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 100000);
+            this.cancelOCR = () => controller.abort();
+            try {
+                this.checkExtractionCanceled();
+                const res = await fetch(getBaseUrl() + '/scan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': file.type, 'x-guest-session-id': getOrCreateGuestSessionId() },
+                    body: file,
+                    signal: controller.signal
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) throw new Error('Scan unavailable');
+                return json.data.text;
+            } finally {
+                clearTimeout(timer);
+                this.cancelOCR = null;
+            }
+        }
+
         async extractAll() {
             let combinedText = '';
             for (const file of [...this.files]) {
                 this.checkExtractionCanceled();
-                const text = file.type === 'application/pdf'
+                let text = '';
+                if (document.getElementById('oxrToggle')?.checked && document.getElementById('ocrLanguageSelect').value === 'eng' && ['application/pdf', 'image/png', 'image/jpeg'].includes(file.type)) {
+                    renderResults(['High-accuracy scan of ' + file.name + '…']);
+                    try {
+                        text = await this.scanWithOxr(file);
+                    } catch (_) {
+                        this.checkExtractionCanceled();
+                        renderResults(['High-accuracy scan is unavailable. Using the built-in reader…']);
+                    }
+                }
+                if (!text.trim()) text = file.type === 'application/pdf'
                     ? await this.extractPdfText(file) : await this.extractImageText(file);
                 this.checkExtractionCanceled();
                 if (!text.trim()) throw new Error(file.name + ': no readable text found. Try a sharper scan and check the scan language.');

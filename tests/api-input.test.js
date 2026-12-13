@@ -19,7 +19,7 @@ test('AI routes reject malformed inputs before calling providers or queues', asy
     const router = load('src/routes/ai.routes.js', {
         '../controllers/ai.controller': controller,
         '../controllers/feedback.controller': { submitFeedback: pass },
-        '../middlewares/rateLimiter': { feedbackLimiter: pass, aiLimiter: pass, docLimiter: pass, readLimiter: pass, executionLimiter:pass, dictationLimiter: pass },
+        '../middlewares/rateLimiter': { feedbackLimiter: pass, aiLimiter: pass, docLimiter: pass, scanLimiter: pass, readLimiter: pass, executionLimiter:pass, dictationLimiter: pass },
         '../middlewares/auth': { passiveAuth: pass },
         './auth.routes': express.Router()
     });

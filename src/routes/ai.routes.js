@@ -1,7 +1,7 @@
 ﻿const express = require('express');
 const router = express.Router();
 const aiController = require('../controllers/ai.controller');
-const { aiLimiter, docLimiter, readLimiter, executionLimiter, dictationLimiter, feedbackLimiter } = require('../middlewares/rateLimiter');
+const { aiLimiter, docLimiter, readLimiter, executionLimiter, dictationLimiter, feedbackLimiter, scanLimiter } = require('../middlewares/rateLimiter');
 const { submitFeedback } = require('../controllers/feedback.controller');
 const { passiveAuth } = require('../middlewares/auth');
 const authRoutes = require('./auth.routes');
@@ -43,6 +43,7 @@ router.post('/autocomplete',     passiveAuth, validateAIInput, aiLimiter, client
 router.post('/analyze-realtime', passiveAuth, validateAIInput, aiLimiter, clientConcurrency, aiController.analyzeRealtime);       // Phase 3 (sentence-level)
 router.post('/analyze-smart',    passiveAuth, validateAIInput, aiLimiter, clientConcurrency, aiController.analyzeSmartSuggestions);  // Phase 4 (paragraph-level)
 router.post('/process-document', passiveAuth, validateAIInput, docLimiter, clientConcurrency, aiController.processDocument);       // Phase 6 (Document/Image)
+router.post('/scan',             passiveAuth, scanLimiter, require('../controllers/scan.controller').scan);   // Optional OXR scan
 router.post('/humanize',         passiveAuth, validateAIInput, aiLimiter, clientConcurrency, aiController.humanizeText);          // AI Humanizer (Turnitout-Humanizer)
 
 router.get('/job/:jobId',    passiveAuth, readLimiter, aiController.checkJobStatus);   // Poll job status (GET)
