@@ -1041,7 +1041,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 UI.documentModeContainer.classList.add('hidden');
                 
                 // Rebuild language options for Text Editor (includes Kannada/Telugu)
-                this.updateLanguageOptions(['Auto', 'English', 'Hindi', 'Hinglish', 'Kannada', 'Telugu']);
+                this.updateLanguageOptions(['Auto', 'English', 'Translate to English', 'Hindi', 'Hinglish', 'Kannada', 'Telugu']);
             } else {
                 UI.tabDocument.classList.add('active');
                 UI.tabText.classList.remove('active');

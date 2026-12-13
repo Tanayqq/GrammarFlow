@@ -5,9 +5,11 @@ const load = require('./load-module');
 
 test('AI routes reject malformed inputs before calling providers or queues', async t => {
     let providerCalls = 0;
+    let prompt = '';
     const controller = load('src/controllers/ai.controller.js', {
-        '../services/ai.service': { callGroqAPI: async () => {
+        '../services/ai.service': { callGroqAPI: async system => {
             providerCalls++;
+            prompt = system;
             return { text: '{"result":{"corrected_text":"Fixed."}}', source: 'test' };
         } },
         '../queue': { aiQueue: {}, redisConnection: { status: 'end' } },
@@ -55,6 +57,15 @@ test('AI routes reject malformed inputs before calling providers or queues', asy
         assert.equal(response.status, 200);
         assert.equal((await response.json()).success, true);
         assert.ok(providerCalls > 0);
+    });
+    await t.test('"Translate to English" wins over the draft language', async () => {
+        const draft = 'mujhe kal ki chutti chahiye kyunki meri tabiyat thik nahi hai';
+        for (const endpoint of ['rewrite', 'grammar-fix']) {
+            await post(endpoint, { text: draft, language: 'English' });
+            assert.doesNotMatch(prompt, /OUTPUT LANGUAGE: English ONLY/, endpoint + ' follows the Hinglish draft');
+            await post(endpoint, { text: draft, language: 'Translate to English' });
+            assert.match(prompt, /OUTPUT LANGUAGE: English ONLY/, endpoint);
+        }
     });
     for (const mode of ['Summarize', 'Explain', 'Grammar']) {
         await t.test(`valid document mode: ${mode}`, async () => {

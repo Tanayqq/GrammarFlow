@@ -70,7 +70,7 @@ test('Vercel does not see package.json, so unknown addresses get the 404 page, a
 });
 
 test('each landing page has its own title, description and canonical address, is in the sitemap and linked from home', () => {
-    const slugs = ['hinglish-grammar-checker', 'telugu-grammar-checker', 'ai-humanizer', 'explain-pdf-in-simple-words'];
+    const slugs = ['hinglish-to-english', 'hinglish-grammar-checker', 'telugu-grammar-checker', 'ai-humanizer', 'explain-pdf-in-simple-words'];
     const seen = new Set();
     for (const slug of slugs) {
         const html = read(`public/${slug}/index.html`);

@@ -29,5 +29,10 @@ module.exports = function validateAIInput(req, res, next) {
     if (body.writingContext !== undefined && (!body.writingContext || typeof body.writingContext !== 'object' || Array.isArray(body.writingContext))) {
         return fail('writingContext must be an object');
     }
+    // The one menu choice that must not "follow the draft": the user asked for English.
+    if (body.language === 'Translate to English') {
+        body.language = 'English';
+        req.translate = true;
+    }
     next();
 };

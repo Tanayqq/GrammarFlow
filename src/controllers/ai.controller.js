@@ -35,7 +35,7 @@ const rewrite = async (req, res, next) => {
         const guestSessionId = readGuestId(req);
         const userId = req.userId || null;
         if (!text) return res.status(400).json({ success: false, error: { message: "Text is required", code: "MISSING_INPUT" } });
-        const language = draftLanguage(text, req.body.language || "English"); // follow the draft, not the menu
+        const language = req.translate ? 'English' : draftLanguage(text, req.body.language || "English"); // follow the draft, not the menu
 
         console.log(`[API v1] /rewrite. Lang: ${language}, Humanize: ${humanize}`);
 
@@ -134,7 +134,7 @@ const grammarFix = async (req, res, next) => {
         const guestSessionId = readGuestId(req);
         const userId = req.userId || null;
         if (!text) return res.status(400).json({ success: false, error: { message: "Text is required" } });
-        const language = draftLanguage(text, req.body.language || "English");
+        const language = req.translate ? 'English' : draftLanguage(text, req.body.language || "English");
         req.body.language = language; // the prompt below reads it from the body
 
         // The system prompt is always chosen server-side; clients may only pick an extension action.
