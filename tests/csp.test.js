@@ -27,6 +27,14 @@ test('the policy forbids inline and eval scripts, and closes forms, frames, plug
     assert.deepEqual(csp['frame-ancestors'], ["'none'"]);
 });
 
+test('the policy lets the in-browser text reader start and fetch its language data', () => {
+    const csp = policy();
+    assert.ok(csp['script-src'].includes("'wasm-unsafe-eval'"), 'Tesseract is WebAssembly');
+    assert.ok(csp['connect-src'].includes('data:'), 'Tesseract fetches its WebAssembly as a data: URL');
+    assert.ok(csp['connect-src'].includes('https://cdn.jsdelivr.net'), 'language data is downloaded from jsDelivr');
+    assert.ok(csp['connect-src'].includes('https://grammarflow-brain.onrender.com'), 'a lost space between sources would drop the API');
+});
+
 test('no page has an inline script, an inline event handler or a javascript: link', () => {
     for (const page of pages) {
         const html = read(`public/${page}`);
