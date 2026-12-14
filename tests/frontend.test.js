@@ -437,3 +437,27 @@ test('a long document waits out a busy AI service, then continues; a spent allow
     assert.deepEqual(sent, ['one', 'two'], 'no retry, and no second copy of the request');
     assert.match(app.get('docResultsList').textContent, /Try again in about 60 minutes[\s\S]*First part\./);
 });
+
+test('Rewrite and Fix Grammar wait out a busy AI service and give up after two waits', async t => {
+    const app = await editor(t);
+    app.w.setTimeout = callback => setTimeout(callback, 0);
+    const busy = () => ({ ok: false, status: 503, headers: { get: () => null },
+        json: async () => ({ success: false, retryAfter: 2, error: { message: 'Busy.' } }) });
+    let calls = 0, failures = 1;
+    app.w.fetch = async url => {
+        if (!/rewrite|grammar-fix/.test(url)) return { ok: true, json: async () => ({ success: true, data: {} }) };
+        return ++calls <= failures ? busy() : { ok: true, json: async () => ({ success: true, data: ['Fixed now.'] }) };
+    };
+    app.get('inputText').value = 'A synthetic sentence.';
+    for (const button of ['rewriteBtn', 'fixGrammarBtn']) {
+        calls = 0;
+        await app.get(button).onclick();
+        assert.equal(calls, 2);
+        assert.match(app.get('resultsList').textContent, /Fixed now\./);
+    }
+    calls = 0; failures = 99;
+    await app.get('rewriteBtn').onclick();
+    assert.equal(calls, 3);
+    assert.match(app.get('resultsList').textContent, /Error: Busy\./);
+    assert.equal(app.get('rewriteBtn').disabled, false);
+});

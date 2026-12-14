@@ -418,6 +418,35 @@ document.addEventListener("DOMContentLoaded", () => {
         highlighter.render();
     };
 
+    // Long writing uses up the AI provider's per-minute allowance, so "busy" means wait and send the same
+    // request again. A wait over a minute is not the per-minute limit: waiting on the page would not help.
+    const waitWhileBusy = async (send, onWait, canceled = () => false, tries = 6) => {
+        const stopIfCanceled = () => { if (canceled()) throw new Error('Canceled.'); };
+        for (let attempt = 1; ; attempt++) {
+            try {
+                return await send();
+            } catch (err) {
+                stopIfCanceled();
+                if (![429, 503].includes(err.status)) throw err;
+                if (err.retryAfter > 60) throw new Error(`${err.message} Try again in about ${Math.ceil(err.retryAfter / 60)} minutes.`);
+                if (attempt >= tries) throw err;
+                // Cancellation stays responsive while waiting.
+                for (let left = Math.max(1, Math.ceil(err.retryAfter || 30)); left > 0; left--) {
+                    stopIfCanceled();
+                    if (onWait) onWait(left);
+                    await new Promise(r => setTimeout(r, 1000));
+                }
+                stopIfCanceled();
+            }
+        }
+    };
+
+    // The text box has no Stop button, so it gives up after two waits.
+    const sendFromTextBox = (endpoint, payload, label = '') => waitWhileBusy(
+        () => GrammarFlowAPI.request(endpoint, payload),
+        left => renderResults([`The AI service is at its limit. ${label}Continuing in ${left}s…`]),
+        undefined, 3);
+
     const setBusy = (busy) => {
         UI.rewriteBtn.disabled  = busy;
         UI.fixGrammarBtn.disabled = busy;
@@ -684,14 +713,14 @@ document.addEventListener("DOMContentLoaded", () => {
             renderResults([`Processing part ${i + 1} of ${chunks.length}...`]);
 
             if (actionType === "grammar-fix") {
-                const res = await GrammarFlowAPI.request("/grammar-fix", {
+                const res = await sendFromTextBox("/grammar-fix", {
                     text: chunkText,
                     language: UI.languageSelect.value,
                     style: UI.styleSelect.value,
                     tone: UI.toneSelect.value,
                     humanize: UI.humanizeToggle.checked,
                     learningMode: false
-                });
+                }, `Part ${i + 1} of ${chunks.length}. `);
                 
                 let chunkResult = "";
                 if (res.data && res.data.status === "queued" && res.data.jobId) {
@@ -708,13 +737,13 @@ document.addEventListener("DOMContentLoaded", () => {
                     mergedCorrected.push(chunkResult.trim());
                 }
             } else if (actionType === "rewrite") {
-                const res = await GrammarFlowAPI.request("/rewrite", {
+                const res = await sendFromTextBox("/rewrite", {
                     text: chunkText,
                     style: UI.styleSelect.value,
                     tone: UI.toneSelect.value,
                     language: UI.languageSelect.value,
                     humanize: UI.humanizeToggle.checked
-                });
+                }, `Part ${i + 1} of ${chunks.length}. `);
                 
                 const options = Array.isArray(res.data) ? res.data : [res.data, res.data, res.data];
                 mergedRewrites[0].push((options[0] || options[0] || "").trim());
@@ -765,7 +794,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const results = await processLargeText(text, "rewrite");
                 renderResults(results, true);
             } else {
-                const res = await GrammarFlowAPI.request("/rewrite", {
+                const res = await sendFromTextBox("/rewrite", {
                     text, style: UI.styleSelect.value, tone: UI.toneSelect.value,
                     language: UI.languageSelect.value, humanize: UI.humanizeToggle.checked
                 });
@@ -948,7 +977,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const result = await processLargeText(text, "grammar-fix");
                 renderResults([result], true);
             } else {
-                const res = await GrammarFlowAPI.request("/grammar-fix", {
+                const res = await sendFromTextBox("/grammar-fix", {
                     text,
                     language: UI.languageSelect.value,
                     style: UI.styleSelect.value,
@@ -1445,26 +1474,8 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        // A long document uses up the AI provider's per-minute allowance, so "busy" means wait and send the same
-        // part again. A wait over a minute is not the per-minute limit: waiting on the page would not help.
-        async waitWhileBusy(send, onWait) {
-            for (let attempt = 1; ; attempt++) {
-                try {
-                    return await send();
-                } catch (err) {
-                    if (this.isCanceled) throw new Error("Canceled.");
-                    if (![429, 503].includes(err.status)) throw err;
-                    if (err.retryAfter > 60) throw new Error(`${err.message} Try again in about ${Math.ceil(err.retryAfter / 60)} minutes.`);
-                    if (attempt >= 6) throw err;
-                    // Cancellation stays responsive while waiting.
-                    for (let left = Math.max(1, Math.ceil(err.retryAfter || 30)); left > 0; left--) {
-                        if (this.isCanceled) throw new Error('Canceled.');
-                        if (onWait) onWait(left);
-                        await new Promise(r => setTimeout(r, 1000));
-                    }
-                    if (this.isCanceled) throw new Error('Canceled.');
-                }
-            }
+        waitWhileBusy(send, onWait) {
+            return waitWhileBusy(send, onWait, () => this.isCanceled);
         }
 
         async requestWithRetry(text, mode, lang, isConsolidation = false, humanize = null, onWait = null) {
