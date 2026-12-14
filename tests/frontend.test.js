@@ -408,3 +408,32 @@ test('the PDF export header is not a table, so the document table rules cannot b
     assert.match(header, /text-align: right/);
     assert.doesNotMatch(header, /<table|<td/);
 });
+
+test('a long document waits out a busy AI service, then continues; a spent allowance keeps the finished parts', async t => {
+    const app = await editor(t), p = app.w.documentProcessor;
+    p.switchTab('document'); app.get('documentModeSelect').value = 'Humanize';
+    p.files = [{ name: 'notes.txt', size: 10, type: 'text/plain' }];
+    p.extractAll = async () => 'one two';
+    p.chunkText = () => ['one', 'two'];
+    app.w.setTimeout = callback => setTimeout(callback, 0);
+    const busy = retryAfter => ({ ok: false, status: 503, headers: { get: () => null },
+        json: async () => ({ success: false, error: { message: 'Busy.' }, retryAfter }) });
+    let sent = [];
+    const answer = replies => async (url, options) => {
+        if (!url.endsWith('/humanize')) return { ok: true, json: async () => ({ success: true, data: {} }) };
+        sent.push(JSON.parse(options.body).text);
+        return replies.shift();
+    };
+    const done = text => ({ ok: true, json: async () => ({ success: true, humanized_text: text }) });
+
+    app.w.fetch = answer([done('First part.'), busy(2), done('Second part.')]);
+    await p.processDocument();
+    assert.deepEqual(sent, ['one', 'two', 'two']);
+    assert.match(p.finalOutput, /First part\.\s+Second part\./);
+
+    sent = [];
+    app.w.fetch = answer([done('First part.'), busy(3600)]);
+    await p.processDocument();
+    assert.deepEqual(sent, ['one', 'two'], 'no retry, and no second copy of the request');
+    assert.match(app.get('docResultsList').textContent, /Try again in about 60 minutes[\s\S]*First part\./);
+});

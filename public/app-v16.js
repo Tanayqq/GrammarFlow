@@ -1384,7 +1384,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     
                     renderResults([...intermediateResults, `Processing part ${i + 1} of ${chunks.length}...`]);
                     
-                    const chunkResult = await this.requestWithRetry(chunks[i], mode, lang, false, humanizeActive);
+                    const chunkResult = await this.requestWithRetry(chunks[i], mode, lang, false, humanizeActive,
+                        left => renderResults([...intermediateResults, `The AI service is at its limit. Part ${i + 1} of ${chunks.length} continues in ${left}s…`]));
                     intermediateResults.push(chunkResult);
                     
                     // Save to Cache
@@ -1444,30 +1445,37 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        async requestWithRetry(text, mode, lang, isConsolidation = false, humanize = null) {
-            let retries = 0;
-            // Use explicitly passed humanize value, else read from UI
-            const humanizeVal = (humanize !== null) ? humanize : UI.humanizeToggle.checked;
-            while (retries < 2) {
+        // A long document uses up the AI provider's per-minute allowance, so "busy" means wait and send the same
+        // part again. A wait over a minute is not the per-minute limit: waiting on the page would not help.
+        async waitWhileBusy(send, onWait) {
+            for (let attempt = 1; ; attempt++) {
                 try {
-                    const res = await GrammarFlowAPI.request("/process-document", {
-                        text, mode, language: lang,
-                        style: UI.styleSelect.value, tone: UI.toneSelect.value,
-                        humanize: humanizeVal, isConsolidation
-                    });
-                    return res.data[0];
+                    return await send();
                 } catch (err) {
-                    retries++;
                     if (this.isCanceled) throw new Error("Canceled.");
-                    if (retries >= 2 || ![429, 503].includes(err.status) || err.retryAfter > 60) throw err;
-                    // Retry once, respecting the server delay. Cancellation stays responsive while waiting.
-                    for (let seconds = 0; seconds < Math.max(1, err.retryAfter); seconds++) {
+                    if (![429, 503].includes(err.status)) throw err;
+                    if (err.retryAfter > 60) throw new Error(`${err.message} Try again in about ${Math.ceil(err.retryAfter / 60)} minutes.`);
+                    if (attempt >= 6) throw err;
+                    // Cancellation stays responsive while waiting.
+                    for (let left = Math.max(1, Math.ceil(err.retryAfter || 30)); left > 0; left--) {
                         if (this.isCanceled) throw new Error('Canceled.');
+                        if (onWait) onWait(left);
                         await new Promise(r => setTimeout(r, 1000));
                     }
                     if (this.isCanceled) throw new Error('Canceled.');
                 }
             }
+        }
+
+        async requestWithRetry(text, mode, lang, isConsolidation = false, humanize = null, onWait = null) {
+            // Use explicitly passed humanize value, else read from UI
+            const humanizeVal = (humanize !== null) ? humanize : UI.humanizeToggle.checked;
+            const res = await this.waitWhileBusy(() => GrammarFlowAPI.request("/process-document", {
+                text, mode, language: lang,
+                style: UI.styleSelect.value, tone: UI.toneSelect.value,
+                humanize: humanizeVal, isConsolidation
+            }), onWait);
+            return res.data[0];
         }
 
         async hierarchicalConsolidate(results, mode, lang, depth = 0) {
@@ -3198,6 +3206,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
             }
 
+            var humanizedChunks = [];
             try {
                 // 1) Extract text from uploaded documents
                 if (docResultsList) docResultsList.innerHTML = '<p class="text-purple-400 text-sm animate-pulse">Extracting text from document...</p>';
@@ -3214,7 +3223,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? this.chunkText(extractedText.trim(), 'English', 'Humanize') 
                     : [extractedText.trim()];
 
-                var humanizedChunks = [];
                 var totalWords = 0, totalLatency = 0;
 
                 for (var i = 0; i < chunks.length; i++) {
@@ -3254,28 +3262,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         enable_citations: false,
                     };
 
-                    var data;
-                    try {
-                        var result = await GrammarFlowAPI.request('/humanize', payload);
-                        data = (result && result.data) ? result.data : result;
-                        if (!data.humanized_text && result.humanized_text) data = result;
-                    } catch (apiErr) {
-                        var baseUrl = (typeof getBaseUrl === 'function') ? getBaseUrl() : '/api/v1';
-                        var res = await fetch(baseUrl + '/humanize', {
-                            method:  'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'x-guest-session-id': localStorage.getItem('guest_session_id') || '',
-                            },
-                            body: JSON.stringify(payload),
+                    var result = await this.waitWhileBusy(
+                        function() { return GrammarFlowAPI.request('/humanize', payload); },
+                        function(left) {
+                            if (docResultsList) docResultsList.innerHTML = '<p class="text-purple-400 text-sm">The AI service is at its limit. Part ' + (i + 1) + ' of ' + chunks.length + ' continues in ' + left + 's…</p>';
                         });
-                        var data2 = await res.json().catch(function() { return {}; });
-                        if (!res.ok || !data2.success) {
-                            var errMsg = (data2.error && data2.error.message) || apiErr.message || 'Humanize failed';
-                            throw new Error(errMsg);
-                        }
-                        data = (data2.data && data2.data.humanized_text) ? data2.data : data2;
-                    }
+                    var data = (result && result.data) ? result.data : result;
 
                     humanizedChunks.push(data.humanized_text || chunks[i]);
                     totalWords   += (data.words_processed || 0);
@@ -3335,6 +3327,11 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (err) {
                 if (docResultsList) {
                     docResultsList.innerHTML = '<p class="text-red-400 text-sm p-4">\u274C Error: ' + escapeHTML(err.message || 'Unknown error') + '</p>';
+                    // Keep the parts that were already rewritten.
+                    if (humanizedChunks.length) {
+                        docResultsList.innerHTML += '<p class="text-sm px-4">Only ' + humanizedChunks.length + ' part(s) were rewritten before this error:</p>'
+                            + '<div class="result-text text-sm leading-relaxed select-all p-4" style="white-space:pre-wrap;">' + escapeHTML(humanizedChunks.join('\n\n')) + '</div>';
+                    }
                 }
                 if (docOutputSection) docOutputSection.classList.remove('hidden');
             } finally {

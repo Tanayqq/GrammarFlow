@@ -64,3 +64,9 @@ test('the humanizer keeps the author\'s point of view', () => {
     const prompt = source.slice(source.indexOf('function buildHumanizePrompt'), source.indexOf('const humanizeText'));
     assert.match(prompt, /Keep the author's point of view/);
 });
+
+test('the humanizer sends the draft once, as the user message', () => {
+    const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'controllers', 'ai.controller.js'), 'utf8');
+    const prompt = source.slice(source.indexOf('function buildHumanizePrompt'), source.indexOf('const humanizeText'));
+    assert.doesNotMatch(prompt, /\$\{text\}|INPUT TEXT/);
+});
